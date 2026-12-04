@@ -48,11 +48,13 @@ int queue_init(queue_t *q, size_t capacity)
         return -1;
     }
 
-    memset(q, 0, sizeof *q);
+    memset(q, 0, sizeof *q); // clear contents
 
     q->slots = calloc(capacity, sizeof *q->slots);
-    if (NULL == q->slots)
+    if (NULL == q->slots) {
+        errno = ENOMEM;
         return -1;
+    }
 
     q->capacity = capacity;
     return 0;
