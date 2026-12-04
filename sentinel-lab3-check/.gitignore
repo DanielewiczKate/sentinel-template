@@ -1,0 +1,28 @@
+# what make builds
+/build/
+*.o
+*.a
+*.d
+
+# scratch extraction folder
+/tmp/
+
+# the link that make watch makes to your run directory
+/web/live
+
+# crash and debugger files
+core
+vgcore.*
+
+# editor settings
+.vscode/
+
+# Bear / clangd
+compile_commands.json
+.cache/
+
+.venv/
+
+# editor swap files
+*.swp
+*~
