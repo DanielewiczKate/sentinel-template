@@ -80,6 +80,19 @@ static void test_one_thread(void)
    two processors or more: that was Lab 3. */
 static void test_two_threads(void)
 {
+    safe_track_t st;
+    assert(safe_track_init(&st) == 0);
+
+    pthread_t t[2];
+    assert(pthread_create(&t[0], NULL, hammer, &st) == 0);
+    assert(pthread_create(&t[1], NULL, hammer, &st) == 0);
+    assert(pthread_join(t[0], NULL) == 0);
+    assert(pthread_join(t[1], NULL) == 0);
+
+    assert(safe_track_total_reports(&st) == 2 * UPDATES);
+    assert(safe_track_total_tracks(&st) == 1);
+
+    safe_track_destroy(&st);
 }
 
 /* The queue. Make a sem_queue_t of 4 slots with sem_queue_init. Push three
@@ -87,6 +100,30 @@ static void test_two_threads(void)
    c). Then three pops each give 1, with A, then B, then C. Destroy it. */
 static void test_queue_order(void)
 {
+    sem_queue_t sq;
+    assert(sem_queue_init(&sq, 4) == 0);
+
+    pending_t a, b, c;
+    memset(&a, 0, sizeof a);
+    memset(&b, 0, sizeof b);
+    memset(&c, 0, sizeof c);
+    a.c = make("A");
+    b.c = make("B");
+    c.c = make("C");
+
+    assert(sem_queue_push(&sq, &a) == 0);
+    assert(sem_queue_push(&sq, &b) == 0);
+    assert(sem_queue_push(&sq, &c) == 0);
+
+    pending_t out;
+    assert(sem_queue_pop(&sq, &out) == 1);
+    assert(strcmp(out.c.id, "A") == 0);
+    assert(sem_queue_pop(&sq, &out) == 1);
+    assert(strcmp(out.c.id, "B") == 0);
+    assert(sem_queue_pop(&sq, &out) == 1);
+    assert(strcmp(out.c.id, "C") == 0);
+
+    sem_queue_destroy(&sq);
 }
 
 /* NULL. safe_track_init(NULL), safe_track_update(NULL, &c),
@@ -95,6 +132,24 @@ static void test_queue_order(void)
    EINVAL. */
 static void test_null(void)
 {
+    contact_t c = make("A");
+
+    errno = 0;
+    assert(safe_track_init(NULL) == -1);
+    assert(errno == EINVAL);
+
+    errno = 0;
+    assert(safe_track_update(NULL, &c) == -1);
+    assert(errno == EINVAL);
+
+    errno = 0;
+    assert(sem_queue_init(NULL, 4) == -1);
+    assert(errno == EINVAL);
+
+    errno = 0;
+    assert(resources_acquire_both(NULL, RESOURCE_TRACKING_SENSOR,
+                                   RESOURCE_HQ_DATALINK) == -1);
+    assert(errno == EINVAL);
 }
 
 int main(void)
